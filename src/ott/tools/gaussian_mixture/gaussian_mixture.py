@@ -116,10 +116,8 @@ class GaussianMixture:
       cls, mean: jnp.ndarray, cov: jnp.ndarray, component_weights: jnp.ndarray
   ):
     """Construct a GMM from means, covariances, and component weights."""
-    scale_params = []
-    for i in range(cov.shape[0]):
-      scale_params.append(scale_tril.ScaleTriL.from_covariance(cov[i]).params)
-    scale_params = jnp.stack(scale_params, axis=0)
+    cholesky = jnp.stack([jnp.linalg.cholesky(c) for c in cov])
+    scale_params = scale_tril.ScaleTriL.from_cholesky(cholesky).params
     weight_ob = probabilities.Probabilities.from_probs(component_weights)
     return cls(
         loc=mean, scale_params=scale_params, component_weight_ob=weight_ob
