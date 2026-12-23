@@ -257,11 +257,14 @@ def from_kmeans_plusplus(
 
   if point_weights is None:
     point_weights = jnp.ones_like(points[..., 0])
-  return gaussian_mixture.GaussianMixture.from_points_and_assignment_probs(
+  gmm = gaussian_mixture.GaussianMixture.from_points_and_assignment_probs(
       points=points,
       point_weights=point_weights,
       assignment_probs=assignment_prob
   )
+  if gmm.has_nans():
+    raise ValueError("NaNs in initialization.")
+  return gmm
 
 
 def initialize(

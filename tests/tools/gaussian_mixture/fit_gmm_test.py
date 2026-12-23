@@ -44,3 +44,41 @@ class TestFitGmm:
     _ = fit_gmm.fit_model_em(
         gmm=gmm_init, points=samples, point_weights=None, steps=20
     )
+
+  def test_initialize_retries(self):
+    # two clusters and an outlier: whenever k-means++ selects the outlier as
+    # a center, its component has a single point and a singular covariance
+    points = jnp.array([
+        [0.0, 0.0],
+        [1.0, 0.0],
+        [0.0, 1.0],
+        [1.0, 1.2],
+        [10.0, 0.0],
+        [11.0, 0.3],
+        [10.0, 1.0],
+        [11.0, 1.0],
+        [5.0, 9.0],
+    ])
+
+    for seed in range(15):
+      gmm = fit_gmm.initialize(
+          rng=jr.key(seed), points=points, point_weights=None, n_components=2
+      )
+      assert not gmm.has_nans(), seed
+
+  def test_initialize_fails(self):
+    # one point per component, all the covariances are singular
+    points = jnp.array([[0.0, 0.0], [1.0, 0.0], [0.0, 1.0]])
+
+    with pytest.raises(ValueError, match="NaNs in initialization"):
+      _ = fit_gmm.from_kmeans_plusplus(
+          rng=jr.key(0), points=points, point_weights=None, n_components=3
+      )
+    with pytest.raises(ValueError, match="Failed to initialize"):
+      _ = fit_gmm.initialize(
+          rng=jr.key(0),
+          points=points,
+          point_weights=None,
+          n_components=3,
+          n_attempts=3
+      )
